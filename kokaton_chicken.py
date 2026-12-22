@@ -1,3 +1,4 @@
+
 import os
 import random
 import sys
@@ -89,8 +90,16 @@ def main():
     bird = Bird(3, (100, 400))
     ami = Ami()
 
-    tmr = 0
     clock = pg.time.Clock()
+
+    # ゲームの状態
+    state = 0
+
+    # スペースキーを一度押したか
+    started = False
+
+    # スペースキーを離したか
+    released = False
 
     while True:
         key_lst = pg.key.get_pressed()
@@ -98,34 +107,79 @@ def main():
             if event.type == pg.QUIT:
                 return 0
 
+            # 通常終了後にEnterキーを押すと再スタート
+            if event.type == pg.KEYDOWN:
+                if event.key == pg.K_RETURN and state == 1:
+                    bird = Bird(3, (100, 400))
+                    state = 0
+                    started = False
+                    released = False
+
         # 毎フレーム背景を描画し直す
         screen.blit(bg_img, [0, 0])
 
-        # 網とこうかとんの更新・描画
-        ami.update(screen)
-        bird.update(key_lst, screen)
-
-        # 衝突判定
-        if bird.rect.colliderect(ami.rect):
-            # こうかとんを消すために背景と網だけを描画し直す
-            screen.blit(bg_img, [0, 0])
+        if state == 0:
+            # 網とこうかとんの更新・描画
             ami.update(screen)
-            
-            # 焼き鳥の画像を表示
+
+            # スペースキーを押したらゲーム開始
+            if key_lst[pg.K_SPACE] and not released:
+                started = True
+
+            # スペースキーを離したら操作終了
+            if started and not key_lst[pg.K_SPACE]:
+                released = True
+
+            # こうかとんの更新・描画
+            if not released or bird.speed > 0:
+                bird.update(key_lst, screen)
+            else:
+                screen.blit(bird.image, bird.rect)
+
+            # 衝突判定
+            if bird.rect.colliderect(ami.rect):
+                # こうかとんを消すために背景と網だけを描画し直す
+                screen.blit(bg_img, [0, 0])
+                ami.update(screen)
+                
+                # 焼き鳥の画像を表示
+                yakitori_rct = yakitori_img.get_rect(center=bird.rect.center)
+                screen.blit(yakitori_img, yakitori_rct)
+                
+                # Game Overの文字を表示
+                fonto = pg.font.Font(None, 80)
+                txt = fonto.render("Game Over", True, (255, 0, 0))
+                screen.blit(txt, [WIDTH // 2 - 150, HEIGHT // 2])
+                
+                pg.display.update()
+                time.sleep(3)
+                state = 2
+
+            # 網に当たらず止まったら通常終了
+            elif started and released and bird.speed == 0:
+                state = 1
+
+        elif state == 1:
+            # 通常のゲーム終了画面
+            ami.update(screen)
+            screen.blit(bird.image, bird.rect)
+
+            fonto = pg.font.Font(None, 40)
+            txt = fonto.render("Press ENTER to Restart", True, (0, 0, 0))
+            screen.blit(txt, [WIDTH // 2 - 180, HEIGHT // 2 + 80])
+
+        elif state == 2:
+            # 網に衝突した場合は再スタートできない
+            ami.update(screen)
+
             yakitori_rct = yakitori_img.get_rect(center=bird.rect.center)
             screen.blit(yakitori_img, yakitori_rct)
-            
-            # Game Overの文字を表示
+
             fonto = pg.font.Font(None, 80)
             txt = fonto.render("Game Over", True, (255, 0, 0))
             screen.blit(txt, [WIDTH // 2 - 150, HEIGHT // 2])
-            
-            pg.display.update()
-            time.sleep(3)
-            return
 
         pg.display.update()
-        tmr += 1
         clock.tick(50)
 
 
