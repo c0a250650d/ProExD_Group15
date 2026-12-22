@@ -80,6 +80,36 @@ class Ami(pg.sprite.Sprite):
         screen.blit(self.image, self.rect)
 
 
+class Score:
+    """
+    こうかとんと網の距離からスコアを算出・表示するクラス
+    """
+    def __init__(self, initial_bird_x):
+        """
+        引数:初期こうかとんの座標
+        """
+        self.font = pg.font.SysFont(None, 30)
+        self.color = (0, 0, 255)
+        self.score = 0
+        self.initial_bird_x = int(initial_bird_x)  # 初期位置
+
+    def update(self, bird: Bird | None, ami: Ami, screen: pg.Surface):
+        """
+        引数1:こうかとん
+        引数2:網
+        """
+        # こうかとん動く前か、焼き鳥なった後なら0点
+        if bird is None or bird.rect.centerx == self.initial_bird_x:
+            self.score = 0
+        else:
+            diff = bird.rect.centerx - ami.rect.centerx # こうかとん座標 - 網座標
+            initial_diff = self.initial_bird_x - ami.rect.centerx  # -900
+            self.score = max(0, int(diff - initial_diff))
+
+        img = self.font.render(f"Score: {self.score}", True, self.color)
+        screen.blit(img, (50, 50)) #左上のスコアの表示
+
+
 def main():
     pg.display.set_caption("こうかとんチキン")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
@@ -88,6 +118,7 @@ def main():
 
     bird = Bird(3, (100, 400))
     ami = Ami()
+    score = Score(bird.rect.centerx) 
 
     tmr = 0
     clock = pg.time.Clock()
@@ -104,6 +135,7 @@ def main():
         # 網とこうかとんの更新・描画
         ami.update(screen)
         bird.update(key_lst, screen)
+        score.update(bird, ami, screen)
 
         # 衝突判定
         if bird.rect.colliderect(ami.rect):
