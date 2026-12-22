@@ -110,6 +110,78 @@ class Score:
         screen.blit(img, (50, 50)) #左上のスコアの表示
 
 
+class Kokatyan():
+    """
+    こうかちゃんに関するクラス
+    """
+    def __init__(self):
+        # 通常のこうかちゃん
+        self.image = pg.image.load("fig/2.png")
+        self.image = pg.transform.rotozoom(self.image, 0, 1.5)
+        self.rect = self.image.get_rect()
+        self.rect.center = (350, 350)
+
+        # Game Overのこうかちゃん
+        self.dead_image = pg.image.load("fig/8.png") # 悲しんでるこうかちゃん
+        self.dead_image = pg.transform.rotozoom(self.dead_image, 0, 1.5)
+
+        # リボンの読み込み
+        self.ribbon = pg.image.load("fig/ribbon.png")
+        self.ribbon = pg.transform.smoothscale(self.ribbon,(self.image.get_width() // 4, self.image.get_height() // 4))
+
+        # ハートの読み込み
+        self.heart = pg.image.load("fig/heart.png")
+        self.heart = pg.transform.smoothscale(self.heart, (40, 40))
+
+        # 涙の読み込み
+        self.water = pg.image.load("fig/water.png")
+        self.water = pg.transform.smoothscale(self.water, (45, 45))
+
+    def update(self, score: int, screen: pg.Surface, gameover=False):
+        """
+        スコアやゲームオーバーに応じてこうかちゃんを表示する
+        引数1 score：現在のスコア
+        引数2 screen：画面Surface
+        """
+        # Game Overなら画像を変更
+        if gameover:
+            img = self.dead_image
+        else:
+            img = self.image
+
+        rect = img.get_rect(center=self.rect.center)
+        screen.blit(img, rect)
+
+        # リボンをこうかちゃんの左上に表示
+        ribbon_rct = self.ribbon.get_rect(topleft=(rect.left + 15, rect.top + 5))
+        screen.blit(self.ribbon, ribbon_rct)
+
+        # 涙を3つ表示
+        if gameover:
+            positions = [(rect.left + 20, rect.top + 40),(rect.centerx - 40, rect.top - 30),(rect.right - 100, rect.top + 40)]
+
+            for pos in positions:
+                water_rct = self.water.get_rect(topleft=pos)
+                screen.blit(self.water, water_rct)
+
+        else:
+            # スコアに応じてハートの数を変更
+            if score >= 600:
+                num = 5
+            elif score >= 500:
+                num = 3
+            else:
+                num = 0
+
+            # こうかちゃんの周りにハートを表示
+            positions = [(-65, -100),(0, -125),(65, -100),(-75, 0),(75, 0)]
+
+            for i in range(num):
+                heart_rct = self.heart.get_rect(
+                    center=(self.rect.centerx + positions[i][0], self.rect.centery + positions[i][1]))
+                screen.blit(self.heart, heart_rct)
+
+
 def main():
     pg.display.set_caption("こうかとんチキン")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
@@ -118,7 +190,8 @@ def main():
 
     bird = Bird(3, (100, 400))
     ami = Ami()
-    score = Score(bird.rect.centerx) 
+    score = Score(bird.rect.centerx)
+    kokatyan = Kokatyan()
 
     tmr = 0
     clock = pg.time.Clock()
@@ -132,6 +205,9 @@ def main():
         # 毎フレーム背景を描画し直す
         screen.blit(bg_img, [0, 0])
 
+        # こうかちゃんの更新・描画
+        kokatyan.update(score.score, screen)
+
         # 網とこうかとんの更新・描画
         ami.update(screen)
         bird.update(key_lst, screen)
@@ -142,16 +218,19 @@ def main():
             # こうかとんを消すために背景と網だけを描画し直す
             screen.blit(bg_img, [0, 0])
             ami.update(screen)
-            
+
             # 焼き鳥の画像を表示
             yakitori_rct = yakitori_img.get_rect(center=bird.rect.center)
             screen.blit(yakitori_img, yakitori_rct)
-            
+
+            # Game Overのこうかちゃんと涙を表示
+            kokatyan.update(score.score, screen, True)
+
             # Game Overの文字を表示
             fonto = pg.font.Font(None, 80)
             txt = fonto.render("Game Over", True, (255, 0, 0))
             screen.blit(txt, [WIDTH // 2 - 150, HEIGHT // 2])
-            
+
             pg.display.update()
             time.sleep(3)
             return
